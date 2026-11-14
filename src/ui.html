@@ -11,12 +11,12 @@
 <body>
   <a class="skip-link" href="#main">本文へ移動</a>
   <header class="site-header">
-    <button id="home-button" class="brand" aria-label="Linuxroom ホーム"><span class="brand-mark" aria-hidden="true">&gt;_</span><span>linuxroom<span id="brand-version" class="brand-version">STEP BY STEP / v__RELEASE_VERSION__</span></span></button>
+    <button id="home-button" class="brand"><span class="brand-mark" aria-hidden="true">&gt;_</span><span>linuxroom<span id="brand-version" class="brand-version">STEP BY STEP / v__RELEASE_VERSION__</span></span></button>
     <nav class="header-actions" aria-label="メインメニュー">
       <label class="language-control" for="language-select"><span>Language</span><select id="language-select" aria-label="Language"><option value="ja" data-language-name>日本語</option><option value="en" data-language-name>English</option></select></label>
       <button id="map-button" class="nav-button">学習マップ</button>
       <button id="reference-button" class="nav-button">コマンド帳</button>
-      <button id="save-button" class="nav-button" aria-label="進捗の保存と読み込み">進捗を保存</button>
+      <button id="save-button" class="nav-button">進捗を保存</button>
     </nav>
   </header>
   <div id="storage-warning" class="storage-warning" role="status" hidden></div>
@@ -73,7 +73,7 @@
         </aside>
         <div class="practice-column">
           <section class="terminal" aria-label="学習用の仮想ターミナル">
-            <div class="terminal-header"><span><span class="terminal-dot" aria-hidden="true"></span> 学習用の仮想ターミナル</span><button id="terminal-help" aria-label="ターミナルの操作方法">使い方 <span aria-hidden="true">?</span></button></div>
+            <div class="terminal-header"><span><span class="terminal-dot" aria-hidden="true"></span> 学習用の仮想ターミナル</span><button id="terminal-help">使い方 <span aria-hidden="true">?</span></button></div>
             <div id="terminal-output" class="terminal-output" role="log" aria-label="コマンドの実行結果" aria-live="polite" aria-relevant="additions"></div>
             <div class="terminal-input-area"><div class="prompt-info"><span id="terminal-cwd"></span><span>Enter で実行</span></div><form id="command-form" autocomplete="off"><span id="terminal-prompt" class="prompt-symbol" aria-label="プロンプト">analyst@linuxroom:~$</span><label class="sr-only" for="command-input">プロンプトは入力せず、Linux コマンドだけを入力</label><input id="command-input" name="command" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" maxlength="8192" placeholder="ここにコマンドを入力"><button id="run-command" type="submit" aria-label="コマンドを実行">実行 <span aria-hidden="true">↵</span></button></form></div>
           </section>

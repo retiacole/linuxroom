@@ -161,7 +161,6 @@
       track.append(fill);
       const button = node('button', 'button secondary full-width', level.title + (ui.started && ui.currentByLevel[level.id] ? t('の続きへ →') : t('をはじめる →')));
       button.dataset.level = level.id;
-      button.setAttribute('aria-label', level.title + t('を選んで学習する'));
       button.addEventListener('click', () => resumeLevel(level.id));
       card.append(progressLabel, track, button);
       return card;
