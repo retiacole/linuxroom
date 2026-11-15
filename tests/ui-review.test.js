@@ -119,7 +119,7 @@ test('home offers pipeline inspection, dynamic lesson totals and dynamic release
       const card = app.d.querySelector('#level-cards [data-level="' + level.id + '"]').closest('.level-card');
       assert.equal(card.querySelector('.level-count').textContent, data.lessons.filter(l => l.level === level.id).length + ' レッスン');
     }
-    assert.equal(app.d.getElementById('brand-version').textContent, 'STEP BY STEP / v' + data.release);
+    assert.equal(app.d.getElementById('brand-version').textContent, 'BLUE SERIES / v' + data.release);
     app.click('welcome-sandbox-button');
     assert.match(app.d.getElementById('lesson-explanation').textContent, /各段/);
     app.run("printf '%s\\n' beta alpha beta | sort | uniq -c");

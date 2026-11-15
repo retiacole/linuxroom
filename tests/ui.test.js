@@ -228,7 +228,7 @@ test('optional preparation keeps saved work and the isolated check does not awar
 test('version is visible at the top and graduation suggestions remain optional offline',async()=>{
   const app=await createApp(null,false,'file:///training/linuxroom.html');
   try{
-    assert.equal(app.d.getElementById('brand-version').textContent,'STEP BY STEP / v'+require('../package.json').version);
+    assert.equal(app.d.getElementById('brand-version').textContent,'BLUE SERIES / v'+require('../package.json').version);
     assert.equal(app.d.getElementById('graduation-options').hidden,true);
     const final=app.w.LINUXROOM_DATA.lessons.find(l=>l.id==='36-final-ranking');
     app.openLesson(final);for(const c of final.solution)app.run(c);app.click('check-answer');

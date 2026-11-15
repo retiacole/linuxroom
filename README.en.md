@@ -2,6 +2,12 @@
   <img src="docs/images/linuxroom-banner.png" width="960" alt="Pixel art of the Linuxroom character casting fire magic in ancient ruins">
 </p>
 
+<p align="center">
+  <a href="https://github.com/retiacole#blue-series"><img src="docs/images/blue-series.svg" width="960" alt="BLUE SERIES — 守るための基礎・検知・調査 / Foundations, detection and investigation"></a>
+</p>
+
+Part of **BLUE SERIES** — foundations, detection, and investigation. [Explore the series](https://github.com/retiacole#blue-series). For learning how weaknesses are verified, try [RED SERIES: pentestroom](https://github.com/retiacole/pentestroom).
+
 # Linuxroom v0.6.2
 
 Without a saved language choice, the app opens in Japanese when the browser’s primary language is Japanese, and in English otherwise. Saved language choices take priority; older saves without a language use the browser default.

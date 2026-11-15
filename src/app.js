@@ -128,7 +128,7 @@
     $('map-overall').textContent = t('全体 ') + s.completed + ' / ' + s.total + t(' レッスン修了');
     $('welcome-progress').textContent = s.completed ? t('全体 ') + s.completed + ' / ' + s.total + t(' レッスン修了。今日も一歩ずつ。') : '';
     $('course-summary').textContent = levels.length + t(' 段階 · 全 ') + s.total + t(' レッスン');
-    $('brand-version').textContent = 'STEP BY STEP / v' + DATA.release;
+    $('brand-version').textContent = 'BLUE SERIES / v' + DATA.release;
     $('footer-version').textContent = 'Offline learning lab · v' + DATA.release;
     $('start-learning').replaceChildren(document.createTextNode(ui.started ? t('続きから学ぶ ') : t('最初のレッスンをはじめる ')), node('span', '', '→'));
     renderLevelCards();
