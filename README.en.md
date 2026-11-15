@@ -19,7 +19,7 @@ English · [日本語](README.md)
 **Build your Linux command skills, one step at a time.**<br>
 *ひとつずつ、つないでいこう。*
 
-**[Play Now](https://retiacole.github.io/linuxroom/)** · [Download the offline HTML](https://github.com/retiacole/linuxroom/raw/refs/heads/main/linuxroom.html)
+**[Play Now](https://retiacole.github.io/linuxroom/)** · [Download the offline HTML](https://github.com/retiacole/linuxroom/raw/refs/heads/main/linuxroom.html) · [Ask a question or report a problem](https://github.com/retiacole/linuxroom/issues/new/choose)
 
 Learn Linux commands one small step at a time. Linuxroom is a self-contained browser lab for navigating files, searching records, extracting fields, building pipelines and saving results. Inspect the actual input and output at each pipeline stage.
 
@@ -82,6 +82,12 @@ New applied lessons reveal CRLF and tabs with `cat -A` and record file hashes wi
 Progress and workspaces are saved automatically in local browser storage. Use **Save progress** to download or import a JSON file when moving between browsers or devices. Commands you entered are included in that export. If browser storage is blocked or full, a visible notice explains the download fallback.
 
 Progress from v0.1, v0.2 and v0.3 remains supported. Older saves without a language preference default to Japanese. Restarting one exercise resets its files, location and draft while retaining completion and hint records. It does not reset other lessons.
+
+## Questions and problems
+
+[Ask a question or report a problem](https://github.com/retiacole/linuxroom/issues/new/choose)
+
+Questions, unclear instructions, and suggestions are welcome in Japanese or English. A GitHub account is required to post. Posts are public: use the course's sample data and leave out company or personal information.
 
 ## Development
 

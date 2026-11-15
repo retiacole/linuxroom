@@ -17,7 +17,7 @@
 **ひとつずつ、つないでいこう。**<br>
 *Build your Linux command skills, one step at a time.*
 
-**[すぐにやってみる](https://retiacole.github.io/linuxroom/)** · [オフライン版をダウンロード](https://github.com/retiacole/linuxroom/raw/refs/heads/main/linuxroom.html)
+**[すぐにやってみる](https://retiacole.github.io/linuxroom/)** · [オフライン版をダウンロード](https://github.com/retiacole/linuxroom/raw/refs/heads/main/linuxroom.html) · [質問・不具合を報告する](https://github.com/retiacole/linuxroom/issues/new/choose)
 
 Linuxコマンドに初めて触れる人が、ファイルの移動・閲覧から、検索・列の抽出・集計・保存までを段階的に練習する教材です。前のコマンドに処理を一つずつ足し、パイプの途中結果を見ながら組み立てます。
 
@@ -140,6 +140,12 @@ v0.2の108課題もIDとクリア履歴を維持します。400行のログを�
 各段階の最後の実習を終えると、既存の「次のレッスンへ」に加え、任意のおすすめが表示されます。初級後は [SOCroom-easy中級](https://retiacole.github.io/socroom-easy/)、応用・発展後は [Logroom](https://retiacole.github.io/logroom/) が候補です。そのままLinuxroomの次の段階を続けたり、学習マップで復習を選んだりできます。自動移動、他教材の完了チェック、進捗の共有はありません。
 
 オンラインのリンクは別タブで開きます。オフラインでは、別途入手した`socroom-easy.html`または`logroom.html`を同じフォルダへ置いてください。他の教材本体はこの配布物には含まれません。最上部のバージョンは`package.json`からビルド時に反映されます。
+
+## 質問・不具合の報告
+
+[質問・不具合を報告する](https://github.com/retiacole/linuxroom/issues/new/choose)
+
+分かりにくかった点や改善提案も、日本語・英語で受け付けています。投稿にはGitHubアカウントが必要です。内容は公開されるため、社内情報・個人情報は含めず、教材のデータで説明してください。
 
 ## 開発
 
