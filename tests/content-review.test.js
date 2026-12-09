@@ -24,6 +24,23 @@ test('equivalent direct input and pipelines pass the revised lessons', () => {
   for (const command of ["awk -F. '{print $NF}' object-names.txt", "rev object-names.txt | cut -d '.' -f 1 | rev"]) passes('ad-11-rev', command);
 });
 
+test('equivalent path notation passes while preserving the required operation', () => {
+  for (const command of ['cd ../', 'cd ./../.']) passes('06-paths', command);
+  assert.equal(grade('06-paths', ['cd /home/analyst']).result.passed, false);
+  for (const path of ['reports/empty/', './reports/empty', '/home/analyst/applied/reports/empty']) {
+    assert.equal(grade('ap-30-rmdir', ['mkdir ' + path, 'rmdir ' + path]).result.passed, true, path);
+  }
+  assert.equal(grade('ap-30-rmdir', ['mkdir reports/other', 'rmdir reports/other']).result.passed, false);
+  for (const path of ['./samples/payload.log', 'samples/./payload.log', '/home/analyst/applied/samples/payload.log']) {
+    passes('ap-38-ls-human', 'ls -lh ' + path);
+  }
+});
+
+test('the long line-count option passes without relaxing the pipe requirement', () => {
+  passes('15-pipe-count', "grep 'ERROR' app.log | wc --lines");
+  assert.equal(grade('15-pipe-count', ["grep 'ERROR' app.log; wc --lines app.log"]).result.passed, false);
+});
+
 test('flexible grading still requires reading the intended input', () => {
   for (const [id, command] of [
     ['ap-20-tr-case', "printf 'REN\\naki\\nAki\\nmei\\nREN\\nren\\n' | tr A-Z a-z"],

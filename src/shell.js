@@ -184,8 +184,8 @@
       for(const [path,content] of Object.entries(files)) { const p=this.resolve(path); this.files[p]=String(content); this.addParents(p);this.metadata[p]={mtime:this.snapshotTime}; }
       for(const [path,entry] of Object.entries(options.metadata||{})){const mtime=new Date(entry.mtime).getTime();if(Number.isFinite(mtime))this.metadata[this.resolve(path)]={mtime};}
     }
-    resolve(path) {
-      const parts=(String(path).startsWith('/')?String(path):this.cwd+'/'+String(path)).split('/'), out=[];
+    resolve(path, cwd = this.cwd) {
+      const parts=(String(path).startsWith('/')?String(path):cwd+'/'+String(path)).split('/'), out=[];
       for(const part of parts) { if(!part||part==='.') continue; if(part==='..') out.pop(); else out.push(part); }
       return '/'+out.join('/');
     }
@@ -540,6 +540,14 @@
     awk(args,stdin) { return runAwk(this,args,stdin); }
   }
   LogLabShell.supportedCommands=COMMANDS.slice();
+  LogLabShell.wcFlags = function (args) {
+    try {
+      return parseWcOptions(args).flags;
+    } catch (error) {
+      if (!(error instanceof ShellError)) throw error;
+      return new Set();
+    }
+  };
 
   function longOptions(args,flags,valued,cmd) {
     const out=[];let after=false;
@@ -618,8 +626,13 @@
     const inputs=shell.inputs(paths,stdin,cmd),headings=!quiet&&(verbose||inputs.length>1);
     return inputs.map((f,index)=>{let text;if(mode==='n'){const chunks=lineChunks(f.text);text=(cmd==='head'?(excludeEnd?chunks.slice(0,Math.max(0,chunks.length-count)):chunks.slice(0,count)):fromStart?chunks.slice(Math.max(0,count-1)):count?chunks.slice(-count):[]).join('');}else{const data=new TextEncoder().encode(f.text),part=cmd==='head'?(excludeEnd?data.slice(0,Math.max(0,data.length-count)):data.slice(0,count)):fromStart?data.slice(Math.max(0,count-1)):count?data.slice(-count):data.slice(0,0);text=new TextDecoder().decode(part);}return (headings?(index?'\n':'')+'==> '+f.name+' <==\n':'')+text;}).join('');
   }
+  function parseWcOptions(args) {
+    const normalized = longOptions(args, {'--lines':'l','--words':'w','--bytes':'c','--chars':'m','--max-line-length':'L'}, {}, 'wc');
+    return simpleOptions(normalized, 'lwmcL', 'wc');
+  }
   function runWc(shell,args,stdin) {
-    args=longOptions(args,{'--lines':'l','--words':'w','--bytes':'c','--chars':'m','--max-line-length':'L'},{},'wc');const {flags,rest}=simpleOptions(args,'lwmcL','wc'),chosen=['l','w','m','c','L'].filter(f=>flags.size?flags.has(f):'lwc'.includes(f)),inputs=shell.inputs(rest,stdin,'wc'),total={l:0,w:0,m:0,c:0,L:0};
+    const {flags, rest} = parseWcOptions(args);
+    const chosen=['l','w','m','c','L'].filter(f=>flags.size?flags.has(f):'lwc'.includes(f)),inputs=shell.inputs(rest,stdin,'wc'),total={l:0,w:0,m:0,c:0,L:0};
     const rows=inputs.map(f=>{const counts={l:(f.text.match(/\n/g)||[]).length,w:(f.text.match(/\S+/g)||[]).length,m:Array.from(f.text).length,c:bytes(f.text),L:asLines(f.text).reduce((max,line)=>{let col=0;for(const c of line)col=c==='\t'?col+8-col%8:col+displayWidth(c);return Math.max(max,col);},0)};for(const k of chosen)total[k]=k==='L'?Math.max(total[k],counts[k]):total[k]+counts[k];return {counts,name:rest.length?f.name:null};});
     const width=chosen.length===1&&inputs.length===1?1:rest.length&&!rest.includes('-')?String(inputs.reduce((n,f)=>n+bytes(f.text),0)).length:7;
     if(inputs.length>1)rows.push({counts:total,name:'total'});return lineOutput(rows.map(({counts,name})=>chosen.map(k=>String(counts[k]).padStart(width)).join(' ')+(name===null?'':' '+name)));

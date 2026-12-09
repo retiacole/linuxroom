@@ -416,7 +416,7 @@
     task: 'mkdirでreports/emptyを作り、rmdirで削除してください。reportsと既存の記録は残します。',
     hints: ['最初にmkdir reports/emptyを実行します。', '次に同じパスをrmdirへ渡します。', 'mkdir reports/empty の後、rmdir reports/empty を実行します。'],
     solution: ['mkdir reports/empty', 'rmdir reports/empty'], success: 'ファイルと空ディレクトリの片付けを使い分けられました。', bridge: '次は、成功したときだけ進む接続と、結果に関係なく進む接続を使い分けます。',
-    validation: { all: [used('mkdir', { args: ['reports/empty'], scope: 'any' }), used('rmdir'), { type: 'absent', path: base + '/reports/empty' }, { type: 'directory', path: base + '/reports' }, saved('reports/existing.txt', '保存済みの記録\n', 'exact')] }
+    validation: { all: [used('mkdir', { paths: [base + '/reports/empty'], scope: 'any' }), used('rmdir'), { type: 'absent', path: base + '/reports/empty' }, { type: 'directory', path: base + '/reports' }, saved('reports/existing.txt', '保存済みの記録\n', 'exact')] }
   });
 
   const filter = "grep -F ',ERROR,' metrics.csv";
@@ -505,7 +505,7 @@
     starter:'ls -l samples/payload.log',newPart:'h',task:'ls -lhでsamples/payload.logの情報を表示し、サイズが2.0Kであることを確認してください。',
     hints:['-lと-hは-lhにまとめられます。','対象はsamples/payload.logです。','穴埋め：ls -l___ samples/payload.log。読みやすい単位にするオプションを補います。'],
     solution:['ls -lh samples/payload.log'],success:'長い記録を開く前に、ファイルの大きさをつかめました。',bridge:'次は新しいファイルから見るために、順序を変えます。',
-    validation:{all:[used('ls',{flags:'lh',args:['samples/payload.log']}),out('2.0K','contains'),out('samples/payload.log','contains')]}});
+    validation:{all:[used('ls',{flags:'lh',paths:[base+'/samples/payload.log']}),out('2.0K','contains')]}});
   lesson({id:'ap-39-ls-time',chapter:'ap-read',title:'新しいファイルから一覧にする',fixture:'ap-fileinfo',commands:['ls'],
     goal:'ls -ltで更新日時の新しい順に対象を確認できる。',
     explanation:['ls -tは更新日時の新しい順に並べます。-lも付けると、その順序の根拠となる日時を一緒に読めます。名前順と日時順は別です。','snapshots/*.logには08:00、09:00、09:30 UTCの三つの記録を用意しました。ファイルの更新日時と本文内の出来事の時刻は同じとは限りません。'],

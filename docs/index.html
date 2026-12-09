@@ -386,8 +386,8 @@ dialog::backdrop { overflow:hidden; overscroll-behavior:contain; }
       for(const [path,content] of Object.entries(files)) { const p=this.resolve(path); this.files[p]=String(content); this.addParents(p);this.metadata[p]={mtime:this.snapshotTime}; }
       for(const [path,entry] of Object.entries(options.metadata||{})){const mtime=new Date(entry.mtime).getTime();if(Number.isFinite(mtime))this.metadata[this.resolve(path)]={mtime};}
     }
-    resolve(path) {
-      const parts=(String(path).startsWith('/')?String(path):this.cwd+'/'+String(path)).split('/'), out=[];
+    resolve(path, cwd = this.cwd) {
+      const parts=(String(path).startsWith('/')?String(path):cwd+'/'+String(path)).split('/'), out=[];
       for(const part of parts) { if(!part||part==='.') continue; if(part==='..') out.pop(); else out.push(part); }
       return '/'+out.join('/');
     }
@@ -742,6 +742,14 @@ dialog::backdrop { overflow:hidden; overscroll-behavior:contain; }
     awk(args,stdin) { return runAwk(this,args,stdin); }
   }
   LogLabShell.supportedCommands=COMMANDS.slice();
+  LogLabShell.wcFlags = function (args) {
+    try {
+      return parseWcOptions(args).flags;
+    } catch (error) {
+      if (!(error instanceof ShellError)) throw error;
+      return new Set();
+    }
+  };
 
   function longOptions(args,flags,valued,cmd) {
     const out=[];let after=false;
@@ -820,8 +828,13 @@ dialog::backdrop { overflow:hidden; overscroll-behavior:contain; }
     const inputs=shell.inputs(paths,stdin,cmd),headings=!quiet&&(verbose||inputs.length>1);
     return inputs.map((f,index)=>{let text;if(mode==='n'){const chunks=lineChunks(f.text);text=(cmd==='head'?(excludeEnd?chunks.slice(0,Math.max(0,chunks.length-count)):chunks.slice(0,count)):fromStart?chunks.slice(Math.max(0,count-1)):count?chunks.slice(-count):[]).join('');}else{const data=new TextEncoder().encode(f.text),part=cmd==='head'?(excludeEnd?data.slice(0,Math.max(0,data.length-count)):data.slice(0,count)):fromStart?data.slice(Math.max(0,count-1)):count?data.slice(-count):data.slice(0,0);text=new TextDecoder().decode(part);}return (headings?(index?'\n':'')+'==> '+f.name+' <==\n':'')+text;}).join('');
   }
+  function parseWcOptions(args) {
+    const normalized = longOptions(args, {'--lines':'l','--words':'w','--bytes':'c','--chars':'m','--max-line-length':'L'}, {}, 'wc');
+    return simpleOptions(normalized, 'lwmcL', 'wc');
+  }
   function runWc(shell,args,stdin) {
-    args=longOptions(args,{'--lines':'l','--words':'w','--bytes':'c','--chars':'m','--max-line-length':'L'},{},'wc');const {flags,rest}=simpleOptions(args,'lwmcL','wc'),chosen=['l','w','m','c','L'].filter(f=>flags.size?flags.has(f):'lwc'.includes(f)),inputs=shell.inputs(rest,stdin,'wc'),total={l:0,w:0,m:0,c:0,L:0};
+    const {flags, rest} = parseWcOptions(args);
+    const chosen=['l','w','m','c','L'].filter(f=>flags.size?flags.has(f):'lwc'.includes(f)),inputs=shell.inputs(rest,stdin,'wc'),total={l:0,w:0,m:0,c:0,L:0};
     const rows=inputs.map(f=>{const counts={l:(f.text.match(/\n/g)||[]).length,w:(f.text.match(/\S+/g)||[]).length,m:Array.from(f.text).length,c:bytes(f.text),L:asLines(f.text).reduce((max,line)=>{let col=0;for(const c of line)col=c==='\t'?col+8-col%8:col+displayWidth(c);return Math.max(max,col);},0)};for(const k of chosen)total[k]=k==='L'?Math.max(total[k],counts[k]):total[k]+counts[k];return {counts,name:rest.length?f.name:null};});
     const width=chosen.length===1&&inputs.length===1?1:rest.length&&!rest.includes('-')?String(inputs.reduce((n,f)=>n+bytes(f.text),0)).length:7;
     if(inputs.length>1)rows.push({counts:total,name:'total'});return lineOutput(rows.map(({counts,name})=>chosen.map(k=>String(counts[k]).padStart(width)).join(' ')+(name===null?'':' '+name)));
@@ -1347,7 +1360,7 @@ dialog::backdrop { overflow:hidden; overscroll-behavior:contain; }
     task: '..を使って、logsから一つ上の/home/analystへ移動してください。',
     hints: ['cdの行き先に..を指定します。', '半角ピリオドを二つ、間を空けずに書きます。', 'cd .. と入力します。'],
     solution: ['cd ..'], success: '一つ上へ移動できました。', bridge: '次の章では、用意されたログを読みます。各練習の現在地は個別に用意されます。',
-    validation: { all: [used('cd', { args: ['..'], scope: 'any' }), { type: 'cwd', value: home }] }
+    validation: { all: [used('cd', { relativePaths: ['..'], scope: 'any' }), { type: 'cwd', value: home }] }
   });
   lesson({ id: '07-cat', chapter: 'read', title: 'ファイルを全部読む', mode: 'guide',
     goal: 'catで短いファイルを表示できる。',
@@ -2138,7 +2151,7 @@ dialog::backdrop { overflow:hidden; overscroll-behavior:contain; }
     task: 'mkdirでreports/emptyを作り、rmdirで削除してください。reportsと既存の記録は残します。',
     hints: ['最初にmkdir reports/emptyを実行します。', '次に同じパスをrmdirへ渡します。', 'mkdir reports/empty の後、rmdir reports/empty を実行します。'],
     solution: ['mkdir reports/empty', 'rmdir reports/empty'], success: 'ファイルと空ディレクトリの片付けを使い分けられました。', bridge: '次は、成功したときだけ進む接続と、結果に関係なく進む接続を使い分けます。',
-    validation: { all: [used('mkdir', { args: ['reports/empty'], scope: 'any' }), used('rmdir'), { type: 'absent', path: base + '/reports/empty' }, { type: 'directory', path: base + '/reports' }, saved('reports/existing.txt', '保存済みの記録\n', 'exact')] }
+    validation: { all: [used('mkdir', { paths: [base + '/reports/empty'], scope: 'any' }), used('rmdir'), { type: 'absent', path: base + '/reports/empty' }, { type: 'directory', path: base + '/reports' }, saved('reports/existing.txt', '保存済みの記録\n', 'exact')] }
   });
 
   const filter = "grep -F ',ERROR,' metrics.csv";
@@ -2227,7 +2240,7 @@ dialog::backdrop { overflow:hidden; overscroll-behavior:contain; }
     starter:'ls -l samples/payload.log',newPart:'h',task:'ls -lhでsamples/payload.logの情報を表示し、サイズが2.0Kであることを確認してください。',
     hints:['-lと-hは-lhにまとめられます。','対象はsamples/payload.logです。','穴埋め：ls -l___ samples/payload.log。読みやすい単位にするオプションを補います。'],
     solution:['ls -lh samples/payload.log'],success:'長い記録を開く前に、ファイルの大きさをつかめました。',bridge:'次は新しいファイルから見るために、順序を変えます。',
-    validation:{all:[used('ls',{flags:'lh',args:['samples/payload.log']}),out('2.0K','contains'),out('samples/payload.log','contains')]}});
+    validation:{all:[used('ls',{flags:'lh',paths:[base+'/samples/payload.log']}),out('2.0K','contains')]}});
   lesson({id:'ap-39-ls-time',chapter:'ap-read',title:'新しいファイルから一覧にする',fixture:'ap-fileinfo',commands:['ls'],
     goal:'ls -ltで更新日時の新しい順に対象を確認できる。',
     explanation:['ls -tは更新日時の新しい順に並べます。-lも付けると、その順序の根拠となる日時を一緒に読めます。名前順と日時順は別です。','snapshots/*.logには08:00、09:00、09:30 UTCの三つの記録を用意しました。ファイルの更新日時と本文内の出来事の時刻は同じとは限りません。'],
@@ -4380,8 +4393,9 @@ Object.assign(globalThis.LINUXROOM_EN_HINTS, {
 
   // These are parsed argument tokens from real executions, never a regex on input.
   function flagsFor(stage) {
+    if (stage.command === 'wc') return root.LogLabShell.wcFlags(stage.args);
     const found = new Set();
-    const valued = {grep: 'eABCm', rg: 'egABC', head: 'nc', tail: 'nc', cut: 'dfc', awk: 'Fv', sort: 'kt', uniq: 'fs', jq: '', wc: '', ls: '', nl: 'ws', find: ''}[stage.command] || '';
+    const valued = {grep: 'eABCm', rg: 'egABC', head: 'nc', tail: 'nc', cut: 'dfc', awk: 'Fv', sort: 'kt', uniq: 'fs', jq: '', ls: '', nl: 'ws', find: ''}[stage.command] || '';
     const aliases = {'--ignore-case': 'i', '--line-number': 'n', '--invert-match': 'v', '--fixed-strings': 'F', '--extended-regexp': 'E', '--count': 'c', '--raw-output': 'r', '--compact-output': 'c', '--slurp': 's', '--numeric-sort': 'n', '--reverse': 'r'};
     const longValues = new Set(['--regexp', '--max-count', '--after-context', '--before-context', '--context', '--include', '--exclude', '--exclude-dir', '--glob', '--field-separator', '--key', '--delimiter', '--fields', '--characters', '--lines', '--bytes', '--output-delimiter']);
     for (let i = 0; i < stage.args.length; i++) {
@@ -4395,6 +4409,16 @@ Object.assign(globalThis.LINUXROOM_EN_HINTS, {
       }
     }
     return found;
+  }
+
+  function matchesUsage(stage, condition, session, lesson) {
+    if (stage.command !== condition.command || !stageAccepted(stage, lesson)) return false;
+    if (condition.args && !condition.args.every(arg => stage.args.includes(arg))) return false;
+    if (condition.paths && !condition.paths.every(path => stage.args.some(arg => session.shell.resolve(arg, stage.cwdBefore) === path))) return false;
+    if (condition.relativePaths && !condition.relativePaths.every(path => stage.args.some(arg =>
+      !arg.startsWith('/') && arg.split('/').filter(part => part && part !== '.').join('/') === path))) return false;
+    const flags = condition.flags && flagsFor(stage);
+    return !flags || [...condition.flags].every(flag => flags.has(flag));
   }
 
   function outputReadsSource(session, result, condition, lesson) {
@@ -4428,7 +4452,7 @@ Object.assign(globalThis.LINUXROOM_EN_HINTS, {
         case 'directory': passed = session.shell.isDir(session.shell.resolve(condition.path)); message = t('指定されたディレクトリを用意している'); break;
         case 'absent': {const path = session.shell.resolve(condition.path); passed = !session.shell.isFile(path) && !session.shell.isDir(path); message = t('指定された作業用ファイル・ディレクトリを削除している'); break;}
         case 'file': { const path = session.shell.resolve(condition.path); passed = session.shell.isFile(path) && matches(session.shell.files[path], condition.value, condition.match); message = t('保存したファイルの内容が条件に合っている'); break; }
-        case 'used': passed = stages.some(stage => stageAccepted(stage, lesson) && stage.command === condition.command && (!condition.args || condition.args.every(arg => stage.args.includes(arg))) && (!condition.flags || [...condition.flags].every(flag => flagsFor(stage).has(flag)))); message = condition.command + (condition.flags ? ' -' + condition.flags : '') + t(' を使って今回の操作を実行している'); break;
+        case 'used': passed = stages.some(stage => matchesUsage(stage, condition, session, lesson)); message = condition.command + (condition.flags ? ' -' + condition.flags : '') + t(' を使って今回の操作を実行している'); break;
         case 'status': passed = stages.some(stage => stageAccepted(stage, lesson) && stage.command === condition.command && stage.code === condition.code && (!condition.stderrRedirected || stage.stderrRedirected === true)); message = condition.command + t(' の終了コード ') + condition.code + t(' を確認している'); break;
         case 'redirect': passed = stages.some(stage => stageAccepted(stage, lesson) && stage.redirections.some(r => r.op === condition.op && r.target === condition.path && (condition.fd === undefined || r.fd === condition.fd))); message = condition.op + t(' で指定された入力・出力の向きを設定している'); break;
         case 'connector': passed = condition.afterCommand || condition.skipped !== undefined

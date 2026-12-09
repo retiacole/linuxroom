@@ -144,7 +144,7 @@
     task: '..を使って、logsから一つ上の/home/analystへ移動してください。',
     hints: ['cdの行き先に..を指定します。', '半角ピリオドを二つ、間を空けずに書きます。', 'cd .. と入力します。'],
     solution: ['cd ..'], success: '一つ上へ移動できました。', bridge: '次の章では、用意されたログを読みます。各練習の現在地は個別に用意されます。',
-    validation: { all: [used('cd', { args: ['..'], scope: 'any' }), { type: 'cwd', value: home }] }
+    validation: { all: [used('cd', { relativePaths: ['..'], scope: 'any' }), { type: 'cwd', value: home }] }
   });
   lesson({ id: '07-cat', chapter: 'read', title: 'ファイルを全部読む', mode: 'guide',
     goal: 'catで短いファイルを表示できる。',

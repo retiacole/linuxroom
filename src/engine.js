@@ -121,8 +121,9 @@
 
   // These are parsed argument tokens from real executions, never a regex on input.
   function flagsFor(stage) {
+    if (stage.command === 'wc') return root.LogLabShell.wcFlags(stage.args);
     const found = new Set();
-    const valued = {grep: 'eABCm', rg: 'egABC', head: 'nc', tail: 'nc', cut: 'dfc', awk: 'Fv', sort: 'kt', uniq: 'fs', jq: '', wc: '', ls: '', nl: 'ws', find: ''}[stage.command] || '';
+    const valued = {grep: 'eABCm', rg: 'egABC', head: 'nc', tail: 'nc', cut: 'dfc', awk: 'Fv', sort: 'kt', uniq: 'fs', jq: '', ls: '', nl: 'ws', find: ''}[stage.command] || '';
     const aliases = {'--ignore-case': 'i', '--line-number': 'n', '--invert-match': 'v', '--fixed-strings': 'F', '--extended-regexp': 'E', '--count': 'c', '--raw-output': 'r', '--compact-output': 'c', '--slurp': 's', '--numeric-sort': 'n', '--reverse': 'r'};
     const longValues = new Set(['--regexp', '--max-count', '--after-context', '--before-context', '--context', '--include', '--exclude', '--exclude-dir', '--glob', '--field-separator', '--key', '--delimiter', '--fields', '--characters', '--lines', '--bytes', '--output-delimiter']);
     for (let i = 0; i < stage.args.length; i++) {
@@ -136,6 +137,16 @@
       }
     }
     return found;
+  }
+
+  function matchesUsage(stage, condition, session, lesson) {
+    if (stage.command !== condition.command || !stageAccepted(stage, lesson)) return false;
+    if (condition.args && !condition.args.every(arg => stage.args.includes(arg))) return false;
+    if (condition.paths && !condition.paths.every(path => stage.args.some(arg => session.shell.resolve(arg, stage.cwdBefore) === path))) return false;
+    if (condition.relativePaths && !condition.relativePaths.every(path => stage.args.some(arg =>
+      !arg.startsWith('/') && arg.split('/').filter(part => part && part !== '.').join('/') === path))) return false;
+    const flags = condition.flags && flagsFor(stage);
+    return !flags || [...condition.flags].every(flag => flags.has(flag));
   }
 
   function outputReadsSource(session, result, condition, lesson) {
@@ -169,7 +180,7 @@
         case 'directory': passed = session.shell.isDir(session.shell.resolve(condition.path)); message = t('指定されたディレクトリを用意している'); break;
         case 'absent': {const path = session.shell.resolve(condition.path); passed = !session.shell.isFile(path) && !session.shell.isDir(path); message = t('指定された作業用ファイル・ディレクトリを削除している'); break;}
         case 'file': { const path = session.shell.resolve(condition.path); passed = session.shell.isFile(path) && matches(session.shell.files[path], condition.value, condition.match); message = t('保存したファイルの内容が条件に合っている'); break; }
-        case 'used': passed = stages.some(stage => stageAccepted(stage, lesson) && stage.command === condition.command && (!condition.args || condition.args.every(arg => stage.args.includes(arg))) && (!condition.flags || [...condition.flags].every(flag => flagsFor(stage).has(flag)))); message = condition.command + (condition.flags ? ' -' + condition.flags : '') + t(' を使って今回の操作を実行している'); break;
+        case 'used': passed = stages.some(stage => matchesUsage(stage, condition, session, lesson)); message = condition.command + (condition.flags ? ' -' + condition.flags : '') + t(' を使って今回の操作を実行している'); break;
         case 'status': passed = stages.some(stage => stageAccepted(stage, lesson) && stage.command === condition.command && stage.code === condition.code && (!condition.stderrRedirected || stage.stderrRedirected === true)); message = condition.command + t(' の終了コード ') + condition.code + t(' を確認している'); break;
         case 'redirect': passed = stages.some(stage => stageAccepted(stage, lesson) && stage.redirections.some(r => r.op === condition.op && r.target === condition.path && (condition.fd === undefined || r.fd === condition.fd))); message = condition.op + t(' で指定された入力・出力の向きを設定している'); break;
         case 'connector': passed = condition.afterCommand || condition.skipped !== undefined
