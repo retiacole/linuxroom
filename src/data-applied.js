@@ -472,7 +472,7 @@
     starter: count, newPart: '| sort -nr', task: '前の集計結果へsort -nrを追加し、件数の多い順に表示してください。',
     hints: ['途中のsortは残します。', '最後へ数値の逆順のsort -nrを追加します。', rank + ' と入力します。'],
     solution: [rank], success: '対象選びから順位付けまで、一つのパイプになりました。', bridge: '最後に保存まで含めた処理を、自分で仕上げます。',
-    validation: { all: [used('sort', { flags: 'nr' }), pipe(6), source('metrics.csv'), out('3 ren\n2 aki\n1 mei', 'lines')] }
+    validation: { all: [used('sort', { flags: 'nr', primarySortField: 1 }), pipe(6), source('metrics.csv'), out('3 ren\n2 aki\n1 mei', 'lines')] }
   });
   lesson({ id: 'ap-36-flow-save', chapter: 'ap-final', title: '実習6：集計結果を表示して保存する', mode: 'challenge', minutes: 6, commands: ['tee'],
     goal: '条件の定義から結果の保存まで、つながった処理を完成できる。',

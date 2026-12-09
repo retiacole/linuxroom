@@ -573,7 +573,7 @@ dialog::backdrop { overflow:hidden; overscroll-behavior:contain; }
         case 'history': if(args.length) usageError(cmd,'no arguments are supported'); return result(lineOutput(this.history.map((x,i)=>String(i+1).padStart(4)+'  '+x)));
         case 'cd': { if(args.length>1) usageError(cmd,'too many arguments'); const dest=args[0]==='-'?this.oldcwd:this.resolve(args[0]||'/home/analyst'); if(!this.isDir(dest)) fail('cd: '+(args[0]||dest)+': '+(this.isFile(dest)?'Not a directory':'No such file or directory'),1); const old=this.cwd;this.cwd=dest;this.oldcwd=old;return result(args[0]==='-'?dest+'\n':''); }
         case 'echo': { let n=false; if(args[0]==='-n'){n=true;args=args.slice(1);} if(args[0]==='-e'||args[0]==='-E') usageError(cmd,'escape expansion options are unsupported'); return result(args.join(' ')+(n?'':'\n')); }
-        case 'ls': return result(runLs(this,args));
+        case 'ls': return runLs(this,args);
         case 'cat': return runCat(this,args,stdin);
         case 'zcat': case 'zgrep': case 'zless': {const decompression=this.decompressing;this.decompressing=true;try{if(cmd==='zgrep')return this.grep(args,stdin);const {rest}=simpleOptions(args,'',cmd);if(!rest.length||rest.includes('-'))usageError(cmd,'named gzip fixtures are required; binary standard input is unsupported');const texts=rest.map(path=>{const text=this.read(path,cmd);if(!this.getMetadata(path).compressed)fail(cmd+': '+path+': not in gzip format (use cat for plain text)',1);return text;});return result(texts.join(''),0,cmd==='zless'?{pager:true}:{});}finally{this.decompressing=decompression;}}
         case 'tac': {const {rest}=simpleOptions(args,'',cmd);return result(this.inputs(rest,stdin,cmd).map(f=>lineChunks(f.text).reverse().join('')).join(''));}
@@ -617,7 +617,7 @@ dialog::backdrop { overflow:hidden; overscroll-behavior:contain; }
     ls(args) {
       const {flags,rest}=simpleOptions(args,'alh','ls'), paths=rest.length?rest:['.'], sections=[];
       const format=(p,name)=>{ if(!flags.has('l'))return name;const dir=this.isDir(p),size=dir?0:bytes(this.files[p]);let shown=String(size);if(flags.has('h')&&size>=1024)shown=(size/1024).toFixed(size<10240?1:0)+'K';return (dir?'drwxr-xr-x':'-rw-r--r--')+' 1 analyst analyst '+shown.padStart(7)+' '+name; };
-      for(const name of paths){const p=this.resolve(name);if(this.isFile(p)){sections.push(format(p,name));continue;}if(!this.isDir(p))fail('ls: '+name+': No such file or directory',1);let children=this.allPaths().filter(x=>x!==p&&dirname(x)===p).filter(x=>flags.has('a')||!basename(x).startsWith('.'));let rows=children.map(x=>format(x,basename(x)));if(flags.has('a'))rows=[format(p,'.'),format(dirname(p),'..'),...rows];sections.push((paths.length>1?name+':\n':'')+rows.join('\n'));}
+      for(const name of paths){const p=this.resolve(name);if(this.isFile(p)){sections.push(format(p,name));continue;}if(!this.isDir(p))fail('ls: '+name+': No such file or directory',2);let children=this.allPaths().filter(x=>x!==p&&dirname(x)===p).filter(x=>flags.has('a')||!basename(x).startsWith('.'));let rows=children.map(x=>format(x,basename(x)));if(flags.has('a'))rows=[format(p,'.'),format(dirname(p),'..'),...rows];sections.push((paths.length>1?name+':\n':'')+rows.join('\n'));}
       return sections.join('\n\n')+(sections.some(Boolean)?'\n':'');
     }
     rg(args,stdin,hasStdin) {
@@ -750,6 +750,18 @@ dialog::backdrop { overflow:hidden; overscroll-behavior:contain; }
       return new Set();
     }
   };
+  LogLabShell.sortFlags = function (args, primaryField) {
+    try {
+      const {flags, keys} = parseSortOptions(args);
+      if (primaryField === undefined) return flags;
+      const primary = keys[0];
+      // Whole-line numeric ordering also starts at the leading count.
+      return (primary.start || 1) === primaryField ? primary.options : new Set();
+    } catch (error) {
+      if (!(error instanceof ShellError)) throw error;
+      return new Set();
+    }
+  };
 
   function longOptions(args,flags,valued,cmd) {
     const out=[];let after=false;
@@ -772,10 +784,11 @@ dialog::backdrop { overflow:hidden; overscroll-behavior:contain; }
     const format=entries=>{if(!flags.has('l'))return entries.map(e=>e.name);const rows=entries.map(({p,name})=>{const dir=shell.isDir(p),size=apparentSize(shell,p);return {p,name,dir,size:flags.has('h')?humanSize(size):String(size),links:String(dir?2+all.filter(x=>x!==p&&dirname(x)===p&&shell.isDir(x)).length:1)};}),width=Math.max(1,...rows.map(r=>r.size.length)),linkWidth=Math.max(1,...rows.map(r=>r.links.length));return rows.map(r=>(r.dir?'drwxr-xr-x':'-rw-r--r--')+' '+r.links.padStart(linkWidth)+' analyst analyst '+r.size.padStart(width)+' '+lsTimestamp(shell.getMetadata(r.p).mtime)+' '+r.name);};
     const compare=(a,b)=>(sort==='time'?shell.getMetadata(b).mtime-shell.getMetadata(a).mtime:sort==='size'?apparentSize(shell,b)-apparentSize(shell,a):0)||cmp(basename(a),basename(b));
     const visit=(p,label,heading)=>{let children=all.filter(x=>x!==p&&dirname(x)===p).filter(x=>flags.has('a')||!basename(x).startsWith('.'));children.sort(compare);if(flags.has('r'))children.reverse();const entries=children.map(p=>({p,name:basename(p)}));if(flags.has('a'))entries.unshift({p,name:'.'},{p:dirname(p),name:'..'});const rows=format(entries);if(flags.has('l')){const total=entries.reduce((n,e)=>n+allocatedSize(shell,e.p),0);rows.unshift('total '+(flags.has('h')?humanSize(total):total/1024));}const content=(heading?label+':\n':'')+lineOutput(rows);sections.push(content);if(flags.has('R'))for(const child of children)if(shell.isDir(child))visit(child,label.replace(/\/$/,'')+'/'+basename(child),true);};
-    for(const name of paths){const p=shell.resolve(name);if(shell.isFile(p)||flags.has('d')&&shell.isDir(p))fileRows.push({p,name});else if(!shell.isDir(p))fail('ls: '+name+': No such file or directory',1);}
+    let stderr='';
+    for(const name of paths){const p=shell.resolve(name);if(shell.isFile(p)||flags.has('d')&&shell.isDir(p))fileRows.push({p,name});else if(!shell.isDir(p))stderr+='ls: '+name+': No such file or directory\n';}
     fileRows.sort((a,b)=>compare(a.p,b.p));if(flags.has('r'))fileRows.reverse();if(fileRows.length)sections.push(lineOutput(format(fileRows)));
     for(const name of paths){const p=shell.resolve(name);if(!flags.has('d')&&shell.isDir(p))visit(p,name,paths.length>1||flags.has('R'));}
-    return sections.join('\n');
+    return {stdout: sections.join('\n'), stderr, code: stderr ? 2 : 0};
   }
   function sortNumeric(value) {
     const match=value.match(/^[ \t]*(-?)(\d*)(?:\.(\d*))?/),integer=(match?.[2]||'').replace(/^0+/,''),fraction=(match?.[3]||'').replace(/0+$/,'');
@@ -797,12 +810,16 @@ dialog::backdrop { overflow:hidden; overscroll-behavior:contain; }
     const suffix=/^(.+?)(?:\.[A-Za-z~][A-Za-z0-9~]*)+$/;
     return version(a.replace(suffix,'$1'),b.replace(suffix,'$1'))||version(a,b);
   }
-  function runSort(shell,args,stdin) {
+  function parseSortOptions(args) {
     args=longOptions(args,{'--numeric-sort':'n','--human-numeric-sort':'h','--version-sort':'V','--reverse':'r','--unique':'u','--ignore-case':'f','--ignore-leading-blanks':'b','--stable':'s','--check':'c'},{'--key':'k','--field-separator':'t'},'sort');
     const flags=new Set(),keys=[],paths=[];let delim,after=false;
     for(let i=0;i<args.length;i++){const arg=args[i];if(!after&&arg==='--'){after=true;continue;}if(!after&&arg.startsWith('-')&&arg!=='-'){for(let j=1;j<arg.length;j++){const f=arg[j];if(f==='k'||f==='t'){const t=takeValue(args,i,arg.slice(j+1),'sort','-'+f);i=t.next;if(f==='t'){if(t.value.length!==1)usageError('sort','delimiter must be one character');delim=t.value;}else{const m=t.value.match(/^(\d+)([nhrVfb]*)(?:,(\d+)([nhrVfb]*))?$/);if(!m||!+m[1]||m[3]&&+m[3]<+m[1])usageError('sort','key must be N[,M] with optional n/h/r/V/f/b suffixes');keys.push({start:+m[1],end:m[3]?+m[3]:Infinity,startBlank:m[2].includes('b'),options:new Set(m[2]+(m[4]||''))});}break;}if(!'nrhVufbsc'.includes(f))usageError('sort','unsupported option -'+f);flags.add(f);}}else paths.push(arg);}
     const ordering=[...flags].filter(f=>'nhrVfb'.includes(f));if(!keys.length)keys.push({start:0,end:Infinity,startBlank:flags.has('b'),options:new Set(ordering)});
     for(const key of keys){if(!key.options.size){key.options=new Set(ordering);key.startBlank=flags.has('b');}if(['n','h','V'].filter(f=>key.options.has(f)).length>1)usageError('sort','numeric, human-numeric, and version ordering are mutually exclusive');}
+    return {flags, keys, paths, delim};
+  }
+  function runSort(shell,args,stdin) {
+    const {flags, keys, paths, delim}=parseSortOptions(args);
     const get=(line,key)=>{if(key.start){const fields=delim===undefined?(line.match(/[ \t]*[^ \t]+|[ \t]+$/g)||[]):line.split(delim);line=key.end===Infinity&&delim===undefined?(key.start>fields.length?'':line.slice(fields.slice(0,key.start-1).join('').length)):fields.slice(key.start-1,key.end).join(delim===undefined?'':delim);}if(key.startBlank)line=line.replace(/^[ \t]+/,'');if(key.options.has('f'))line=line.replace(/[a-z]/g,c=>c.toUpperCase());return line;};
     const rows=shell.inputs(paths,stdin,'sort').flatMap(f=>asLines(f.text));
     const compareKey=(a,b)=>{for(const key of keys){const x=get(a,key),y=get(b,key),options=key.options,n=options.has('n')?compareNumeric(x,y):options.has('h')?compareHuman(x,y):options.has('V')?compareVersion(x,y):cmp(x,y);if(n)return n*(options.has('r')?-1:1);}return 0;};
@@ -1541,7 +1558,7 @@ dialog::backdrop { overflow:hidden; overscroll-behavior:contain; }
     starter: countNames, newPart: '| sort -nr', task: '前の集計コマンドにsort -nrを追加し、ERRORの件数が多い名前から順に表示してください。',
     hints: ['名前順に数えるところまでは変えません。', '末尾にもう一段、 | sort -nr を追加します。', rankNames + ' と入力します。'],
     solution: [rankNames], success: '5段のコマンドが完成しました。ren 3件、aki 2件、mei 1件を自分で求められました。', bridge: '次は、この結果を後から読めるファイルとして残します。',
-    validation: { all: [used('grep'), used('awk'), used('uniq', { flags: 'c' }), used('sort', { flags: 'nr' }), pipe(5), out(ranking, 'lines')] }
+    validation: { all: [used('grep'), used('awk'), used('uniq', { flags: 'c' }), used('sort', { flags: 'nr', primarySortField: 1 }), pipe(5), out(ranking, 'lines')] }
   });
   lesson({ id: '25-mkdir', chapter: 'save', title: '結果を置く場所を作る', mode: 'guide',
     goal: 'mkdirで作業用ディレクトリを作れる。',
@@ -1581,7 +1598,7 @@ dialog::backdrop { overflow:hidden; overscroll-behavior:contain; }
     starter: rankNames, newPart: '| tee ../reports/ranking.txt', task: 'ERRORの名前別件数を多い順に表示し、同じ結果を../reports/ranking.txtへ保存してください。',
     hints: ['前の5段の集計は、そのまま使えます。', '末尾に | tee ../reports/ranking.txt を追加します。', rankNames + ' | tee ../reports/ranking.txt と入力します。'],
     solution: [rankNames + ' | tee ../reports/ranking.txt'], success: '6段で、選ぶ → 列を取る → 並べる → 数える → 多い順 → 保存、がつながりました。', bridge: 'できあがったファイルのコピーと名前の変更も練習します。',
-    validation: { all: [used('grep'), used('awk'), used('uniq', { flags: 'c' }), used('sort', { flags: 'nr' }), used('tee'), pipe(6), out(ranking, 'lines'), saved(home + '/reports/ranking.txt', ranking, 'lines')] }
+    validation: { all: [used('grep'), used('awk'), used('uniq', { flags: 'c' }), used('sort', { flags: 'nr', primarySortField: 1 }), used('tee'), pipe(6), out(ranking, 'lines'), saved(home + '/reports/ranking.txt', ranking, 'lines')] }
   });
   lesson({ id: '29-copy', chapter: 'save', title: '結果のコピーを作る', fixture: 'copy',
     goal: 'cpで元ファイルを残して複製できる。',
@@ -2207,7 +2224,7 @@ dialog::backdrop { overflow:hidden; overscroll-behavior:contain; }
     starter: count, newPart: '| sort -nr', task: '前の集計結果へsort -nrを追加し、件数の多い順に表示してください。',
     hints: ['途中のsortは残します。', '最後へ数値の逆順のsort -nrを追加します。', rank + ' と入力します。'],
     solution: [rank], success: '対象選びから順位付けまで、一つのパイプになりました。', bridge: '最後に保存まで含めた処理を、自分で仕上げます。',
-    validation: { all: [used('sort', { flags: 'nr' }), pipe(6), source('metrics.csv'), out('3 ren\n2 aki\n1 mei', 'lines')] }
+    validation: { all: [used('sort', { flags: 'nr', primarySortField: 1 }), pipe(6), source('metrics.csv'), out('3 ren\n2 aki\n1 mei', 'lines')] }
   });
   lesson({ id: 'ap-36-flow-save', chapter: 'ap-final', title: '実習6：集計結果を表示して保存する', mode: 'challenge', minutes: 6, commands: ['tee'],
     goal: '条件の定義から結果の保存まで、つながった処理を完成できる。',
@@ -4392,10 +4409,11 @@ Object.assign(globalThis.LINUXROOM_EN_HINTS, {
   }
 
   // These are parsed argument tokens from real executions, never a regex on input.
-  function flagsFor(stage) {
+  function flagsFor(stage, condition) {
     if (stage.command === 'wc') return root.LogLabShell.wcFlags(stage.args);
+    if (stage.command === 'sort') return root.LogLabShell.sortFlags(stage.args, condition.primarySortField);
     const found = new Set();
-    const valued = {grep: 'eABCm', rg: 'egABC', head: 'nc', tail: 'nc', cut: 'dfc', awk: 'Fv', sort: 'kt', uniq: 'fs', jq: '', ls: '', nl: 'ws', find: ''}[stage.command] || '';
+    const valued = {grep: 'eABCm', rg: 'egABC', head: 'nc', tail: 'nc', cut: 'dfc', awk: 'Fv', uniq: 'fs', jq: '', ls: '', nl: 'ws', find: ''}[stage.command] || '';
     const aliases = {'--ignore-case': 'i', '--line-number': 'n', '--invert-match': 'v', '--fixed-strings': 'F', '--extended-regexp': 'E', '--count': 'c', '--raw-output': 'r', '--compact-output': 'c', '--slurp': 's', '--numeric-sort': 'n', '--reverse': 'r'};
     const longValues = new Set(['--regexp', '--max-count', '--after-context', '--before-context', '--context', '--include', '--exclude', '--exclude-dir', '--glob', '--field-separator', '--key', '--delimiter', '--fields', '--characters', '--lines', '--bytes', '--output-delimiter']);
     for (let i = 0; i < stage.args.length; i++) {
@@ -4417,7 +4435,7 @@ Object.assign(globalThis.LINUXROOM_EN_HINTS, {
     if (condition.paths && !condition.paths.every(path => stage.args.some(arg => session.shell.resolve(arg, stage.cwdBefore) === path))) return false;
     if (condition.relativePaths && !condition.relativePaths.every(path => stage.args.some(arg =>
       !arg.startsWith('/') && arg.split('/').filter(part => part && part !== '.').join('/') === path))) return false;
-    const flags = condition.flags && flagsFor(stage);
+    const flags = condition.flags && flagsFor(stage, condition);
     return !flags || [...condition.flags].every(flag => flags.has(flag));
   }
 

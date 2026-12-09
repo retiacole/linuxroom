@@ -325,7 +325,7 @@
     starter: countNames, newPart: '| sort -nr', task: '前の集計コマンドにsort -nrを追加し、ERRORの件数が多い名前から順に表示してください。',
     hints: ['名前順に数えるところまでは変えません。', '末尾にもう一段、 | sort -nr を追加します。', rankNames + ' と入力します。'],
     solution: [rankNames], success: '5段のコマンドが完成しました。ren 3件、aki 2件、mei 1件を自分で求められました。', bridge: '次は、この結果を後から読めるファイルとして残します。',
-    validation: { all: [used('grep'), used('awk'), used('uniq', { flags: 'c' }), used('sort', { flags: 'nr' }), pipe(5), out(ranking, 'lines')] }
+    validation: { all: [used('grep'), used('awk'), used('uniq', { flags: 'c' }), used('sort', { flags: 'nr', primarySortField: 1 }), pipe(5), out(ranking, 'lines')] }
   });
   lesson({ id: '25-mkdir', chapter: 'save', title: '結果を置く場所を作る', mode: 'guide',
     goal: 'mkdirで作業用ディレクトリを作れる。',
@@ -365,7 +365,7 @@
     starter: rankNames, newPart: '| tee ../reports/ranking.txt', task: 'ERRORの名前別件数を多い順に表示し、同じ結果を../reports/ranking.txtへ保存してください。',
     hints: ['前の5段の集計は、そのまま使えます。', '末尾に | tee ../reports/ranking.txt を追加します。', rankNames + ' | tee ../reports/ranking.txt と入力します。'],
     solution: [rankNames + ' | tee ../reports/ranking.txt'], success: '6段で、選ぶ → 列を取る → 並べる → 数える → 多い順 → 保存、がつながりました。', bridge: 'できあがったファイルのコピーと名前の変更も練習します。',
-    validation: { all: [used('grep'), used('awk'), used('uniq', { flags: 'c' }), used('sort', { flags: 'nr' }), used('tee'), pipe(6), out(ranking, 'lines'), saved(home + '/reports/ranking.txt', ranking, 'lines')] }
+    validation: { all: [used('grep'), used('awk'), used('uniq', { flags: 'c' }), used('sort', { flags: 'nr', primarySortField: 1 }), used('tee'), pipe(6), out(ranking, 'lines'), saved(home + '/reports/ranking.txt', ranking, 'lines')] }
   });
   lesson({ id: '29-copy', chapter: 'save', title: '結果のコピーを作る', fixture: 'copy',
     goal: 'cpで元ファイルを残して複製できる。',

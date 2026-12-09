@@ -31,15 +31,15 @@ test('grading feedback distinguishes required flags when command output is corre
 
   const ranking=D.lessons.find(l=>l.id==='24-pipeline-rank');
   const session=E.createSession(ranking.id);
-  E.run(session,ranking.solution[0].replace('sort -nr','sort -k1,1nr'));
-  const alternate=E.check(session);
-  assert.equal(alternate.passed,false,'this exercise explicitly practices sort -nr');
-  assert.equal(alternate.details.at(-1).passed,true,'the equivalent output still matches');
-  assert.deepEqual(alternate.details.filter(d=>!d.passed),[
-    {passed:false,message:'sort -nr を使って今回の操作を実行している'}
-  ]);
-  E.run(session,ranking.solution[0]);
-  assert.equal(E.check(session).passed,true);
+  for(const sort of ['sort -nr','sort -k1,1nr','sort -k 1,1nr','sort --key=1,1nr','sort --key 1,1nr','sort -nr -k1,1']) {
+    E.run(session,ranking.solution[0].replace('sort -nr',sort));
+    assert.equal(E.check(session).passed,true,sort);
+  }
+  for(const sort of ['sort -r -k1,1n','sort -k2,2nr','sort -k1,1n -k2,2r']) {
+    E.run(session,ranking.solution[0].replace('sort -nr',sort));
+    assert.deepEqual(E.check(session).details[3],
+      {passed:false,message:'sort -nr を使って今回の操作を実行している'},sort);
+  }
 });
 
 test('output feedback identifies extra, missing, reordered, and newline-different data',()=>{

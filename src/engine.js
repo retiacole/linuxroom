@@ -120,10 +120,11 @@
   }
 
   // These are parsed argument tokens from real executions, never a regex on input.
-  function flagsFor(stage) {
+  function flagsFor(stage, condition) {
     if (stage.command === 'wc') return root.LogLabShell.wcFlags(stage.args);
+    if (stage.command === 'sort') return root.LogLabShell.sortFlags(stage.args, condition.primarySortField);
     const found = new Set();
-    const valued = {grep: 'eABCm', rg: 'egABC', head: 'nc', tail: 'nc', cut: 'dfc', awk: 'Fv', sort: 'kt', uniq: 'fs', jq: '', ls: '', nl: 'ws', find: ''}[stage.command] || '';
+    const valued = {grep: 'eABCm', rg: 'egABC', head: 'nc', tail: 'nc', cut: 'dfc', awk: 'Fv', uniq: 'fs', jq: '', ls: '', nl: 'ws', find: ''}[stage.command] || '';
     const aliases = {'--ignore-case': 'i', '--line-number': 'n', '--invert-match': 'v', '--fixed-strings': 'F', '--extended-regexp': 'E', '--count': 'c', '--raw-output': 'r', '--compact-output': 'c', '--slurp': 's', '--numeric-sort': 'n', '--reverse': 'r'};
     const longValues = new Set(['--regexp', '--max-count', '--after-context', '--before-context', '--context', '--include', '--exclude', '--exclude-dir', '--glob', '--field-separator', '--key', '--delimiter', '--fields', '--characters', '--lines', '--bytes', '--output-delimiter']);
     for (let i = 0; i < stage.args.length; i++) {
@@ -145,7 +146,7 @@
     if (condition.paths && !condition.paths.every(path => stage.args.some(arg => session.shell.resolve(arg, stage.cwdBefore) === path))) return false;
     if (condition.relativePaths && !condition.relativePaths.every(path => stage.args.some(arg =>
       !arg.startsWith('/') && arg.split('/').filter(part => part && part !== '.').join('/') === path))) return false;
-    const flags = condition.flags && flagsFor(stage);
+    const flags = condition.flags && flagsFor(stage, condition);
     return !flags || [...condition.flags].every(flag => flags.has(flag));
   }
 
